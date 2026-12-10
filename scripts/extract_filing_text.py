@@ -108,3 +108,35 @@ def clean_text(soup):
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return "\n".join(line.strip() for line in text.splitlines() if line.strip())
+
+def main():
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    soup = load_filing(INPUT_FILE)
+    raw_text = soup.get_text(separator="\n", strip=True)
+    identified = identify_statement_tables(soup)
+
+    financial_data = {}
+    for name, (table_number, table) in identified.items():
+        rows = extract_table_rows(table)
+        financial_data[name] = {
+            "source_table_number": table_number,
+            "total_rows": len(rows),
+            "rows": rows,}
+        
+    validate_statements(financial_data)
+    cleaned_text = clean_text(soup)
+    TEXT_FILE.write_text(raw_text, encoding="utf-8")
+    CLEAN_FILE.write_text(cleaned_text, encoding="utf-8")
+    with JSON_FILE.open("w", encoding="utf-8") as file:
+        json.dump(financial_data, file, indent=4, ensure_ascii=False)
+    print("Filing extraction complete:")
+    print(f"  Raw text:       {TEXT_FILE}")
+    print(f"  Clean text:     {CLEAN_FILE}")
+    print(f"  Financial JSON: {JSON_FILE}")
+
+    for name, statement in financial_data.items():
+        print(f"  - {name}: {statement['total_rows']} rows "
+            f"(table {statement['source_table_number']})")
+
+if __name__ == "__main__":
+    main()
