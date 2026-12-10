@@ -91,5 +91,20 @@ def validate_statements(data):
 
         if missing:
             raise ValueError(
-                f"{name}: missing required metrics {missing}"
-            )
+                f"{name}: missing required metrics {missing}")
+            
+def clean_text(soup):
+    """Remove hidden XBRL metadata and normalize text."""
+    for tag in soup.find_all(HIDDEN_XBRL_TAGS):
+        tag.decompose()
+    xbrl_tags = soup.find_all(
+        lambda element: ( element.name and element.name.startswith(("ix:", "xbrli:"))))
+
+    for tag in xbrl_tags:
+        tag.unwrap()
+        
+    text = soup.get_text(separator="\n", strip=True)
+    text = re.sub(r"https?://\S+", "", text)
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return "\n".join(line.strip() for line in text.splitlines() if line.strip())
