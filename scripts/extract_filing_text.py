@@ -30,3 +30,28 @@ def load_filing(file_path):
     for element in soup(["script", "style", "noscript"]):
         element.decompose()
     return soup
+
+def identify_statement_tables(soup):
+    """Find financial statement tables using required keywords."""
+    indexed_tables = []
+    for idx, table in enumerate(soup.find_all("table"), start=1):
+        table_text = table.get_text(
+            separator=" ",
+            strip=True
+        ).lower()
+        
+        indexed_tables.append((idx, table, table_text))
+    identified = {}
+    for name, required_terms in STATEMENTS.items():
+        matches = [
+            (idx, table)
+            for idx, table, table_text in indexed_tables
+            if all(term in table_text for term in required_terms)]
+        
+        if len(matches) != 1:
+            found = [idx for idx, _ in matches]
+            raise ValueError(
+                f"{name}: expected exactly one matching table, "
+                f"found {len(matches)}. Table numbers: {found}")
+        identified[name] = matches[0]
+    return identified
