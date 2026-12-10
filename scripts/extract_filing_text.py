@@ -19,3 +19,13 @@ HIDDEN_XBRL_TAGS = ("ix:header",
                     "ix:references",
                     "ix:resources",
                     "ix:relationship",)
+def load_filing(file_path):
+    """Load and parse the raw SEC filing HTML."""
+    if not file_path.exists():
+        raise FileNotFoundError(f"Filing not found: {file_path}")
+    html = file_path.read_text(encoding="utf-8")
+    soup = BeautifulSoup(html, "html.parser")
+
+    for element in soup(["script", "style", "noscript"]):
+        element.decompose()
+    return soup
