@@ -75,3 +75,21 @@ def extract_table_rows(table):
                 "row_number": row_number,
                 "cells": cells,})
     return extracted_rows
+
+def validate_statements(data):
+    """Check whether required financial metrics were extracted."""
+    for name, required_terms in STATEMENTS.items():
+        statement_text = " ".join(
+            cell["text"].lower()
+            for row in data[name]["rows"]
+            for cell in row["cells"])
+        
+        missing = [
+            term
+            for term in required_terms
+            if term not in statement_text]
+
+        if missing:
+            raise ValueError(
+                f"{name}: missing required metrics {missing}"
+            )
