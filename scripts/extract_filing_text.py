@@ -55,3 +55,23 @@ def identify_statement_tables(soup):
                 f"found {len(matches)}. Table numbers: {found}")
         identified[name] = matches[0]
     return identified
+
+def extract_table_rows(table):
+    """Extract table rows and cell metadata."""
+    extracted_rows = []
+    for row_number, row in enumerate(table.find_all("tr"), start=1):
+        if row.find_parent("table") is not table:
+            continue
+        cells = []
+        for cell in row.find_all(["th", "td"]):
+            if cell.find_parent("tr") is not row:
+                continue
+            cells.append({
+                "text": cell.get_text(" ", strip=True),
+                "colspan": int(cell.get("colspan", 1)),
+                "rowspan": int(cell.get("rowspan", 1)), })
+        if cells:
+            extracted_rows.append({
+                "row_number": row_number,
+                "cells": cells,})
+    return extracted_rows
