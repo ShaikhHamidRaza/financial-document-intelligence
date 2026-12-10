@@ -19,6 +19,7 @@ HIDDEN_XBRL_TAGS = ("ix:header",
                     "ix:references",
                     "ix:resources",
                     "ix:relationship",)
+
 def load_filing(file_path):
     """Load and parse the raw SEC filing HTML."""
     if not file_path.exists():
