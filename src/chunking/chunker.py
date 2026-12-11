@@ -34,3 +34,44 @@ def add_metadata(chunks):
                 "chunking_method": "recursive_character",
                 "chunk_size": len(chunk),},}
         for index, chunk in enumerate(chunks) ]
+
+
+def validate_chunks(chunks):
+    """Validate generated chunks before saving."""
+    if not chunks:
+        raise ValueError("No chunks were generated.")
+
+    chunk_ids = [chunk["chunk_id"] for chunk in chunks]
+    texts = [chunk["text"] for chunk in chunks]
+    empty_count = sum(1 for text in texts if not text.strip())
+    duplicate_ids = len(chunk_ids) != len(set(chunk_ids))
+    duplicate_texts = len(texts) != len(set(texts))
+    oversized_count = sum(
+        1 for text in texts if len(text) > CHUNK_SIZE)
+    
+    print(f"Total chunks: {len(chunks)}")
+    print(f"Empty chunks: {empty_count}")
+    print(f"Oversized chunks: {oversized_count}")
+    print(f"Duplicate IDs: {duplicate_ids}")
+    print(f"Duplicate texts: {duplicate_texts}")
+
+    if empty_count or duplicate_ids or oversized_count:
+        raise ValueError("Chunk validation failed.")
+    print("Chunk validation passed.")
+
+
+def main():
+    if not INPUT_FILE.exists():
+        raise FileNotFoundError(f"Input file not found: {INPUT_FILE}")
+    text = INPUT_FILE.read_text(encoding="utf-8")
+    raw_chunks = create_chunks(text)
+    chunk_data = add_metadata(raw_chunks)
+    validate_chunks(chunk_data)
+    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_FILE.write_text(
+        json.dumps(chunk_data, indent=4, ensure_ascii=False),
+        encoding="utf-8",)
+    print(f"Saved {len(chunk_data)} chunks to {OUTPUT_FILE}")
+
+if __name__ == "__main__":
+    main()
