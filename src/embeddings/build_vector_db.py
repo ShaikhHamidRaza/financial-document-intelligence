@@ -32,3 +32,16 @@ def build_embeddings(documents, model_name):
             ).tolist()
     print(f"Encoded {len(embeddings)} documents "f"({len(embeddings[0])}d vectors)")
     return embeddings
+
+
+def upsert_collection(client, collection_name, ids, documents, embeddings, metadatas):
+    """Create or update a persistent ChromaDB collection."""
+    collection = client.get_or_create_collection(
+        name=collection_name,
+        metadata={"hnsw:space": "cosine"},)
+
+    existing = collection.get(ids=ids)
+    if existing["ids"]:
+        collection.delete(ids=existing["ids"])
+    collection.add(ids=ids, documents=documents, embeddings=embeddings,metadatas=metadatas,)
+    return collection
