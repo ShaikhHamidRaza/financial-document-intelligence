@@ -24,3 +24,11 @@ def load_chunks(path):
     metadatas = [chunk["metadata"] for chunk in chunks]
 
     return ids, documents, metadatas
+
+def build_embeddings(documents, model_name):
+    """Convert documents into normalized embedding vectors."""
+    model = SentenceTransformer(model_name)
+    embeddings = model.encode(documents, show_progress_bar=True, normalize_embeddings=True,
+            ).tolist()
+    print(f"Encoded {len(embeddings)} documents "f"({len(embeddings[0])}d vectors)")
+    return embeddings
