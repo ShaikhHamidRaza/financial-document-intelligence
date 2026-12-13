@@ -51,3 +51,10 @@ def load_documents():
         raise ValueError("No valid document chunks found.")
 
     return unique_chunks
+
+def build_bm25(chunks):
+    if not chunks:
+        raise ValueError("Cannot build BM25 with empty chunks.")
+
+    corpus = [tokenize(chunk["text"]) for chunk in chunks]
+    return BM25Okapi(corpus)
