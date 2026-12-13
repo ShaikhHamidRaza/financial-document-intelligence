@@ -96,3 +96,44 @@ def search_documents(query, chunks, bm25, top_k=TOP_K):
         })
 
     return results
+
+def main():
+    chunks = load_documents()
+    bm25 = build_bm25(chunks)
+
+    print("BM25 search ready.")
+    print(f"Loaded chunks: {len(chunks)}")
+    print(f"Top K: {TOP_K}")
+    print("Enter 'exit' to stop.")
+
+    try:
+        while True:
+            query = input("\nEnter your question: ").strip()
+
+            if query.lower() in {"exit", "quit"}:
+                print("Search stopped.")
+                break
+
+            if not query:
+                print("Please enter a question.")
+                continue
+
+            results = search_documents(query, chunks, bm25)
+
+            if not results:
+                print("No matching documents found.")
+                continue
+
+            for rank, result in enumerate(results, start=1):
+                print(f"\nRank: {rank}")
+                print(f"Chunk ID: {result['chunk_id']}")
+                print(f"Score: {result['score']:.4f}")
+                print(f"Metadata: {result['metadata']}")
+                print(f"Text: {result['text'][:500]}")
+
+    except (KeyboardInterrupt, EOFError):
+        print("\nSearch stopped.")
+
+
+if __name__ == "__main__":
+    main()
