@@ -58,3 +58,41 @@ def build_bm25(chunks):
 
     corpus = [tokenize(chunk["text"]) for chunk in chunks]
     return BM25Okapi(corpus)
+
+def search_documents(query, chunks, bm25, top_k=TOP_K):
+    if not isinstance(query, str):
+        raise TypeError("Query must be a string.")
+
+    if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k < 1:
+        raise ValueError("top_k must be a positive integer.")
+
+    query_tokens = tokenize(query)
+
+    if not query_tokens:
+        return []
+
+    scores = bm25.get_scores(query_tokens)
+    ranked_indices = sorted(
+        range(len(scores)),
+        key=lambda i: (-float(scores[i]), i)
+    )
+
+    results = []
+
+    for index in ranked_indices:
+        if len(results) >= top_k:
+            break
+
+        if scores[index] <= 0:
+            continue
+
+        chunk = chunks[index]
+
+        results.append({
+            "chunk_id": chunk["chunk_id"],
+            "score": float(scores[index]),
+            "text": chunk["text"],
+            "metadata": chunk["metadata"]
+        })
+
+    return results
