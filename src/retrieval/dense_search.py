@@ -18,3 +18,10 @@ def load_collection():
 
     client = chromadb.PersistentClient(path=str(DB_DIR))
     return client.get_collection(name=COLLECTION_NAME)
+
+def load_collection():
+    if not DB_DIR.exists():
+        raise FileNotFoundError(f"ChromaDB not found: {DB_DIR}")
+
+    client = chromadb.PersistentClient(path=str(DB_DIR))
+    return client.get_collection(name=COLLECTION_NAME)
