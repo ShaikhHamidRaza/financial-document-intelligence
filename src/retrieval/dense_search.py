@@ -55,3 +55,32 @@ def dense_search(query, model, collection):
         }
         for index, chunk_id in enumerate(results["ids"][0])
     ]
+    
+    def main():
+    model = load_embedding_model()
+    collection = load_collection()
+
+    print(f"Dense Search ready. Indexed chunks: {collection.count()}")
+    print("Enter 'exit' to stop.")
+
+    while True:
+        query = input("\nQuestion: ").strip()
+
+        if query.lower() in {"exit", "quit"}:
+            break
+
+        results = dense_search(query, model, collection)
+
+        if not results:
+            print("No matching chunks found.")
+            continue
+
+        for rank, result in enumerate(results, start=1):
+            print(f"\n[{rank}] {result['chunk_id']}")
+            print(f"Distance: {result['score']:.4f}")
+            print(f"Metadata: {result['metadata']}")
+            print(f"Text: {result['text'][:700]}")
+
+
+if __name__ == "__main__":
+    main()
