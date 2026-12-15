@@ -25,3 +25,33 @@ def load_collection():
 
     client = chromadb.PersistentClient(path=str(DB_DIR))
     return client.get_collection(name=COLLECTION_NAME)
+
+def dense_search(query, model, collection):
+    if not isinstance(query, str) or not query.strip():
+        return []
+
+    total_chunks = collection.count()
+
+    if total_chunks == 0:
+        return []
+
+    query_embedding = model.encode(
+        query,
+        normalize_embeddings=True
+    ).tolist()
+
+    results = collection.query(
+        query_embeddings=[query_embedding],
+        n_results=min(RETRIEVAL_K, total_chunks),
+        include=["documents", "metadatas", "distances"]
+    )
+
+    return [
+        {
+            "chunk_id": chunk_id,
+            "text": results["documents"][0][index],
+            "metadata": results["metadatas"][0][index] or {},
+            "score": results["distances"][0][index]
+        }
+        for index, chunk_id in enumerate(results["ids"][0])
+    ]
