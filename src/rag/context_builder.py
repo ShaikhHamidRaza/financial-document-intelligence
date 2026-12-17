@@ -1,3 +1,4 @@
+
 def build_context(retrieved_chunks):
     context_parts = []
 
@@ -16,4 +17,6 @@ def build_context(retrieved_chunks):
 
         context_parts.append(source_block)
 
-    return ""
+    context = "\n\n".join(context_parts)
+
+    return context
