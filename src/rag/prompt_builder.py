@@ -1,6 +1,6 @@
 
 def build_prompt(question, context):
-    prompt = """
+    prompt = f"""
 You are a Financial Document Intelligence Assistant.
 
 Your task is to answer questions about Apple's
@@ -14,6 +14,14 @@ RULES:
 4. Preserve financial units such as USD millions.
 5. Explain calculations when required.
 6. Mention the relevant source Chunk IDs.
+
+CONTEXT:
+{context}
+
+USER QUESTION:
+{question}
+
+ANSWER:
 """
 
     return prompt.strip()
