@@ -17,5 +17,4 @@ def build_context(retrieved_chunks):
 
         context_parts.append(source_block)
 
-    return ""
-
+    return "\n\n".join(context_parts)
