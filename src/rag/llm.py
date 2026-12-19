@@ -30,3 +30,12 @@ def generate_answer(prompt):
 
     return answer
 
+
+if __name__ == "__main__":
+    test_prompt = "Explain revenue in simple words in 2 sentences."
+    answer = generate_answer(test_prompt)
+
+    print("\nLLM Answer:")
+    print(answer)
+
+
