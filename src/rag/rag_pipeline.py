@@ -57,3 +57,39 @@ def initialize_rag():
     print("Indexed chunks:", len(chunks))
     print("Financial reasoning engine initialized.")
     return chunks, bm25, model, collection, financial_metrics
+
+def answer_question(
+    question,
+    chunks,
+    bm25,
+    model,
+    collection,
+    financial_metrics):
+    bm25_results = hybrid_search.bm25_search(
+        question, chunks, bm25)
+
+    dense_results = hybrid_search.dense_search(
+        question, model, collection)
+
+    retrieved_chunks = hybrid_search.reciprocal_rank_fusion(
+        bm25_results, dense_results)
+    if not retrieved_chunks:
+        return {
+            "answer": (
+                "I could not find relevant evidence "
+                "in the available Apple 10-K chunks."),
+            "sources": []}
+
+    document_context = build_context(retrieved_chunks)
+    financial_context = build_financial_context(
+        financial_metrics)
+    context = document_context + "\n\n" + financial_context
+    prompt = build_prompt(question, context)
+    answer = generate_answer(prompt)
+    sources = [{
+            "chunk_id": chunk["chunk_id"],
+            "rrf_score": chunk.get("rrf_score")} 
+        for chunk in retrieved_chunks]
+    return {
+        "answer": answer,
+        "sources": sources}
