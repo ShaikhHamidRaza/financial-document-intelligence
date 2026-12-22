@@ -93,3 +93,47 @@ def answer_question(
     return {
         "answer": answer,
         "sources": sources}
+
+def main():
+    (
+        chunks,
+        bm25,
+        model,
+        collection,
+        financial_metrics
+    ) = initialize_rag()
+
+    print("\nFinancial Document Intelligence — RAG")
+    print("Type 'exit' to stop.\n")
+
+    while True:
+        question = input("Ask a question: ").strip()
+
+        if question.lower() in {"exit", "quit"}:
+            break
+
+        if not question:
+            print("Please enter a question.\n")
+            continue
+
+        try:
+            result = answer_question(
+                question,
+                chunks,
+                bm25,
+                model,
+                collection,
+                financial_metrics)
+            print("\n--- ANSWER ---")
+            print(result["answer"])
+            print("\n--- SOURCES ---")
+
+            for source in result["sources"]:
+                print("Chunk ID:", source["chunk_id"])
+                print("RRF Score:", source["rrf_score"])
+            print("\n" + "-" * 60 + "\n")
+        except Exception as error:
+            print("RAG error:", error)
+
+if __name__ == "__main__":
+    main()
