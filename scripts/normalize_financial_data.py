@@ -84,3 +84,74 @@ def extract_years(statement):
         raise ValueError("Fiscal years not found.")
 
     return years
+
+def normalize_statement(name, statement):
+    years = extract_years(statement)
+    normalized_metrics = {}
+
+    for metric, aliases in METRICS[name].items():
+        aliases = {normalize_label(alias) for alias in aliases}
+        result = None
+
+        for row in statement["rows"]:
+            cells = row["cells"]
+
+            if not cells:
+                continue
+
+            label = cells[0]["text"]
+
+            if normalize_label(label) in aliases:
+                values = [
+                    parse_number(cell["text"])
+                    for cell in cells[1:]
+                ]
+                values = [value for value in values if value is not None]
+
+                if values:
+                    result = (label, values, row["row_number"])
+                    break
+
+        if result is None:
+            normalized_metrics[metric] = {
+                "status": "not_found",
+                "values": {},
+            }
+            continue
+
+        label, values, row_number = result
+
+        if len(values) != len(years):
+            normalized_metrics[metric] = {
+                "status": "year_value_mismatch",
+                "source_label": label,
+                "source_row": row_number,
+                "values": {},
+            }
+            continue
+
+        normalized_metrics[metric] = {
+            "status": "success",
+            "source_label": label,
+            "source_row": row_number,
+            "values": dict(zip(map(str, years), values)),
+        }
+
+    return {
+        "fiscal_years": years,
+        "source_table_number": statement.get("source_table_number"),
+        "metrics": normalized_metrics,
+    }
+
+def validate_data(data):
+    metrics = data["balance_sheet"]["metrics"]
+
+    assets = metrics["total_assets"]["values"]
+    liabilities = metrics["total_liabilities"]["values"]
+    equity = metrics["total_shareholders_equity"]["values"]
+
+    for year in assets.keys() & liabilities.keys() & equity.keys():
+        difference = assets[year] - liabilities[year] - equity[year]
+
+        status = "PASS" if abs(difference) <= 1 else "CHECK"
+        print(f"{year}: {status} (difference: {difference})")
