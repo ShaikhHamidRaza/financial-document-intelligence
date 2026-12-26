@@ -36,23 +36,20 @@ METRICS = {
         "total_assets": ["Total assets"],
         "total_current_liabilities": ["Total current liabilities"],
         "total_liabilities": ["Total liabilities"],
-        "total_shareholders_equity": [
-            "Total shareholders' equity",
-        ],
+        "total_shareholders_equity": ["Total shareholders' equity"],
     },
 }
+
 
 
 def load_data():
     with open(INPUT_FILE, encoding="utf-8") as file:
         return json.load(file)
 
-
 def normalize_label(text):
     text = unicodedata.normalize("NFKC", str(text))
     text = text.replace("’", "'").strip().lower()
     return re.sub(r"\s+", " ", text).rstrip(":.")
-
 
 def parse_number(text):
     text = str(text).strip().replace(",", "").replace("$", "")
@@ -72,7 +69,6 @@ def parse_number(text):
     except ValueError:
         return None
 
-
 def extract_years(statement):
     years = []
 
@@ -88,109 +84,3 @@ def extract_years(statement):
         raise ValueError("Fiscal years not found.")
 
     return years
-
-
-def normalize_statement(name, statement):
-    years = extract_years(statement)
-    normalized_metrics = {}
-
-    for metric, aliases in METRICS[name].items():
-        aliases = {normalize_label(alias) for alias in aliases}
-        result = None
-
-        for row in statement["rows"]: 
-            cells = row["cells"]
-
-            if not cells:
-                continue
-
-            label = cells[0]["text"]
-
-            if normalize_label(label) in aliases:
-                values = [
-                    parse_number(cell["text"])
-                    for cell in cells[1:]
-                ]
-                values = [value for value in values if value is not None]
-
-                if values:
-                    result = (label, values, row["row_number"])
-                    break
-
-        if result is None:
-            normalized_metrics[metric] = {
-                "status": "not_found",
-                "values": {},
-            }
-            continue
-
-        label, values, row_number = result
-
-        if len(values) != len(years):
-            normalized_metrics[metric] = {
-                "status": "year_value_mismatch",
-                "source_label": label,
-                "source_row": row_number,
-                "values": {},
-            }
-            continue
-
-        normalized_metrics[metric] = {
-            "status": "success",
-            "source_label": label,
-            "source_row": row_number,
-            "values": dict(zip(map(str, years), values)),
-        }
-
-    return {
-        "fiscal_years": years,
-        "source_table_number": statement.get("source_table_number"),
-        "metrics": normalized_metrics,
-    }
-
-
-def validate_data(data):
-    metrics = data["balance_sheet"]["metrics"]
-
-    assets = metrics["total_assets"]["values"]
-    liabilities = metrics["total_liabilities"]["values"]
-    equity = metrics["total_shareholders_equity"]["values"]
-
-    for year in assets.keys() & liabilities.keys() & equity.keys():
-        difference = assets[year] - liabilities[year] - equity[year]
-
-        print(
-            f"{year}: {'PASS' if abs(difference) <= 1 else 'CHECK'} "
-            f"(difference: {difference})"
-        )
-
-
-def main():
-    financial_data = load_data()
-
-    normalized_data = {
-        "company": "Apple",
-        "source_file": str(INPUT_FILE),
-        "statements": {},
-    }
-
-    for name in METRICS:
-        if name not in financial_data:
-            raise KeyError(f"Missing statement: {name}")
-
-        normalized_data["statements"][name] = normalize_statement(
-            name, financial_data[name]
-        )
-
-    validate_data(normalized_data["statements"])
-
-    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-
-    with open(OUTPUT_FILE, "w", encoding="utf-8") as file:
-        json.dump(normalized_data, file, indent=4, ensure_ascii=False)
-
-    print(f"Normalization completed: {OUTPUT_FILE}")
-
-
-if __name__ == "__main__":
-    main()
