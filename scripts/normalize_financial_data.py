@@ -155,3 +155,34 @@ def validate_data(data):
 
         status = "PASS" if abs(difference) <= 1 else "CHECK"
         print(f"{year}: {status} (difference: {difference})")
+
+
+
+def main():
+    financial_data = load_data()
+
+    normalized_data = {
+        "company": "Apple",
+        "source_file": str(INPUT_FILE),
+        "statements": {},
+    }
+
+    for name in METRICS:
+        if name not in financial_data:
+            raise KeyError(f"Missing statement: {name}")
+
+        normalized_data["statements"][name] = normalize_statement(
+            name, financial_data[name]
+        )
+
+    validate_data(normalized_data["statements"])
+
+    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+
+    with open(OUTPUT_FILE, "w", encoding="utf-8") as file:
+        json.dump(normalized_data, file, indent=4, ensure_ascii=False)
+
+    print(f"Normalization completed: {OUTPUT_FILE}")
+
+if __name__ == "__main__":
+    main()
