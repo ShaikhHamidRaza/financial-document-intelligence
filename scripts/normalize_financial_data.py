@@ -64,3 +64,54 @@ def extract_years(statement):
     if not years:
         raise ValueError("Fiscal years not found.")
     return years
+
+def normalize_statement(name, statement):
+    years = extract_years(statement)
+    metrics = {}
+
+    for metric, aliases in METRICS[name].items():
+        aliases = [normalize_label(alias) for alias in aliases]
+        result = None
+
+        for row in statement["rows"]:
+            cells = row["cells"]
+
+            if not cells or normalize_label(cells[0]["text"]) not in aliases:
+                continue
+
+            values = [parse_number(cell["text"]) for cell in cells[1:]]
+            result = (cells[0]["text"], values, row["row_number"])
+            break
+
+        if result is None:
+            metrics[metric] = {"status": "not_found", "values": {}}
+            continue
+
+        label, values, row_number = result
+
+        if len(values) != len(years):
+            metrics[metric] = { "status": "year_value_mismatch", "source_label": label, 
+                        "source_row": row_number,"values": {} }
+            continue
+
+        metrics[metric] = { "status": "success", "source_label": label, "source_row": row_number,
+            "values": dict(zip(map(str, years), values)) }
+
+    return { "fiscal_years": years,
+        "source_table_number": statement.get("source_table_number"), "metrics": metrics }
+
+def validate_data(statements):
+    metrics = statements["balance_sheet"]["metrics"]
+
+    assets = metrics["total_assets"]["values"]
+    liabilities = metrics["total_liabilities"]["values"]
+    equity = metrics["total_shareholders_equity"]["values"]
+
+    for year in assets.keys() & liabilities.keys() & equity.keys():
+        if None in (assets[year], liabilities[year], equity[year]):
+            print(f"{year}: CHECK (missing value)")
+            continue
+
+        difference = assets[year] - liabilities[year] - equity[year]
+        status = "PASS" if abs(difference) <= 1 else "CHECK"
+        print(f"{year}: {status} (difference: {difference})")
