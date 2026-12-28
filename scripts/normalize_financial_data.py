@@ -22,3 +22,45 @@ METRICS = {
         "total_current_liabilities": ["Total current liabilities"],
         "total_liabilities": ["Total liabilities"],
         "total_shareholders_equity": ["Total shareholders' equity"] } }
+
+def load_data():
+    with open(INPUT_FILE, "r", encoding="utf-8") as file:
+        return json.load(file)
+
+def normalize_label(text):
+    text = unicodedata.normalize("NFKC", str(text))
+    text = text.replace("’", "'").strip().lower()
+    return re.sub(r"\s+", " ", text).rstrip(":.")
+
+def parse_number(text):
+    text = str(text).strip().replace(",", "").replace("$", "")
+    text = re.sub(r"\s+", "", text)
+
+    if text.lower() in {"", "-", "—", "–", "n/a"}:
+        return None
+
+    negative = text.startswith("(") and text.endswith(")")
+    if negative:
+        text = text[1:-1]
+
+    try:
+        number = float(text)
+        number = int(number) if number.is_integer() else number
+        return -number if negative else number
+    except ValueError:
+        return None
+
+def extract_years(statement):
+    years = []
+
+    for row in statement["rows"][:6]:
+        for cell in row["cells"]:
+            matches = re.findall(r"(?:19|20)\d{2}", cell["text"])
+
+            for year in matches:
+                if int(year) not in years:
+                    years.append(int(year))
+
+    if not years:
+        raise ValueError("Fiscal years not found.")
+    return years
