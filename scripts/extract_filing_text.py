@@ -14,11 +14,7 @@ STATEMENTS = {  "income_statement": ["total net sales", "operating income", "net
                 "cash_flow_statement": ["operating activities", "investing activities", "financing activities",],
                 "balance_sheet": ["total assets", "total liabilities",],}
 
-HIDDEN_XBRL_TAGS = ("ix:header",
-                    "ix:hidden",
-                    "ix:references",
-                    "ix:resources",
-                    "ix:relationship",)
+HIDDEN_XBRL_TAGS = ("ix:header", "ix:hidden", "ix:references", "ix:resources", "ix:relationship",)
 
 def load_filing(file_path):
     """Load and parse the raw SEC filing HTML."""
@@ -35,16 +31,12 @@ def identify_statement_tables(soup):
     """Find financial statement tables using required keywords."""
     indexed_tables = []
     for idx, table in enumerate(soup.find_all("table"), start=1):
-        table_text = table.get_text(
-            separator=" ",
-            strip=True
-        ).lower()
+        table_text = table.get_text(separator=" ", strip=True ).lower()
         
         indexed_tables.append((idx, table, table_text))
     identified = {}
     for name, required_terms in STATEMENTS.items():
-        matches = [
-            (idx, table)
+        matches = [ (idx, table)
             for idx, table, table_text in indexed_tables
             if all(term in table_text for term in required_terms)]
         
@@ -66,8 +58,7 @@ def extract_table_rows(table):
         for cell in row.find_all(["th", "td"]):
             if cell.find_parent("tr") is not row:
                 continue
-            cells.append({
-                "text": cell.get_text(" ", strip=True),
+            cells.append({ "text": cell.get_text(" ", strip=True),
                 "colspan": int(cell.get("colspan", 1)),
                 "rowspan": int(cell.get("rowspan", 1)), })
         if cells:
@@ -84,14 +75,10 @@ def validate_statements(data):
             for row in data[name]["rows"]
             for cell in row["cells"])
         
-        missing = [
-            term
-            for term in required_terms
-            if term not in statement_text]
+        missing = [term for term in required_terms if term not in statement_text]
 
         if missing:
-            raise ValueError(
-                f"{name}: missing required metrics {missing}")
+            raise ValueError(f"{name}: missing required metrics {missing}")
             
 def clean_text(soup):
     """Remove hidden XBRL metadata and normalize text."""
