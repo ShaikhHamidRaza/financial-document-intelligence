@@ -81,8 +81,6 @@ def normalize_statement(name, statement):
 
             values = [ parse_number(cell["text"])
                 for cell in cells[1:] if parse_number(cell["text"]) is not None]
-            print(f"DEBUG {metric}: years={years}")
-            print(f"DEBUG {metric}: cells={[cell['text'] for cell in cells]}")
             result = (cells[0]["text"], values, row["row_number"])
             break
 
