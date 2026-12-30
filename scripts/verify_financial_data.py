@@ -74,3 +74,29 @@ def main():
             "revenue_growth": calculate_growth(revenue.get(year),
                 revenue.get(previous_year) if previous_year else None),
             "operating_cash_flow": operating_cash_flow.get(year)}
+        passed = sum(checks)
+    failed = len(checks) - passed
+
+    report = {
+        "company": data["company"],
+        "currency": "USD",
+        "unit": "millions",
+        "verification_status": ("not_run" if not checks else "passed" if failed == 0
+                                else "failed"),
+        "financial_metrics": results,
+        "validation": {"total_checks": len(checks), "passed": passed,"failed": failed}}
+
+    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+
+    with open(OUTPUT_FILE, "w", encoding="utf-8") as file:
+        json.dump(report, file, indent=4)
+
+    print("\nFinancial Data Verification")
+    print("Total checks:", len(checks))
+    print("Passed:", passed)
+    print("Failed:", failed)
+    print("Status:", report["verification_status"])
+    print("Saved:", OUTPUT_FILE)
+
+if __name__ == "__main__":
+    main()
