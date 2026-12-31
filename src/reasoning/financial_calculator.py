@@ -80,3 +80,19 @@ def calculate_financial_metrics(data, verified, year, previous_year):
         "capital_expenditure": capex,
         "free_cash_flow": free_cash_flow,
     }
+
+def main():
+
+    data = load_json(DATA_FILE)
+    verified = load_json(VERIFIED_FILE)
+
+    results = calculate_financial_metrics( data, verified, 2026, 2025)
+
+    print("\nAPPLE FINANCIAL REPORT")
+    print("=" * 40)
+    
+    for metric, value in results.items():
+        print(f"{metric}: {value}")
+
+if __name__ == "__main__":
+    main()
