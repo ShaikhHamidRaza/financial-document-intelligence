@@ -29,3 +29,22 @@ async def lifespan(app: FastAPI):
 app = FastAPI( title="Financial Document Intelligence API",
     description="Financial document question answering system",
     version="1.0.0", lifespan=lifespan)
+
+# Request model
+class QuestionRequest(BaseModel):
+    question: str
+# Ask endpoint
+@app.post("/ask")
+def ask_question(request: QuestionRequest):
+
+    try:
+        chunks, bm25, model, collection, financial_metrics = ( rag_state["components"])
+
+        result = answer_question( request.question, chunks, bm25, model, collection, financial_metrics)
+        return result
+
+    except Exception as e:
+        logger.exception("Failed to generate answer")
+
+        raise HTTPException(
+            status_code=500, detail="Failed to generate answer" ) from e
